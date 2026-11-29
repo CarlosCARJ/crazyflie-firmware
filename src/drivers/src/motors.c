@@ -392,7 +392,13 @@ void motorsStop()
         false
     );
   }
-
+#ifdef CONFIG_MOTORS_ESC_PROTOCOL_DSHOT
+  if (motorMap[0]->drvType == BRUSHLESS)
+  {
+    motorsBurstDshot();
+  }
+#endif
+}
 
 void motorsResetESCs(void)
 {
@@ -722,15 +728,16 @@ static void motorsSetRatioInternal(
     uint16_t ratio = ithrust;
 
     // Override ratio in case of motorSetEnable
-    if (motorSetEnable == 1)
-    {
-      ratio = motorPowerSet[id];
-    }
-    else if (motorSetEnable == 2)
-    {
-      ratio = motorPowerSet[MOTOR_M1];
-    }
-    else if (motorSetEnable == 3) // for testing the battery compensation
+
+    if (allowOverride && motorSetEnable == 1)
+
+    {ratio = motorPowerSet[id];}
+
+    else if (allowOverride && motorSetEnable == 2)
+
+    {ratio = motorPowerSet[MOTOR_M1];}
+
+    else if (allowOverride && motorSetEnable == 3) // for testing the battery compensation
     {
       float b = 0.01f; // 0.2f = Convergence (95%) in ~10 steps = ~20ms
       static float supplyVoltage = 4.2;
