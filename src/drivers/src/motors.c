@@ -375,20 +375,24 @@ bool motorsTest(void)
   return isInit;
 }
 
+
+static void motorsSetRatioInternal(
+    uint32_t id,
+    uint16_t ithrust,
+    bool allowOverride
+);
+
 void motorsStop()
 {
   for (int i = 0; i < NBR_OF_MOTORS; i++)
   {
-    motorsSetRatio(MOTORS[i], powerDistributionStopRatio(i));
+    motorsSetRatioInternal(
+        MOTORS[i],
+        powerDistributionStopRatio(i),
+        false
+    );
   }
 
-#ifdef CONFIG_MOTORS_ESC_PROTOCOL_DSHOT
-  if (motorMap[0]->drvType == BRUSHLESS)
-  {
-    motorsBurstDshot();
-  }
-#endif
-}
 
 void motorsResetESCs(void)
 {
@@ -699,8 +703,19 @@ void motorsBurstDshot()
 #endif
 
 // Ithrust is thrust mapped for 65536 <==> max thrust
+
 void motorsSetRatio(uint32_t id, uint16_t ithrust)
 {
+  motorsSetRatioInternal(id, ithrust, true);
+}
+
+static void motorsSetRatioInternal(
+    uint32_t id,
+    uint16_t ithrust,
+    bool allowOverride
+)
+{
+
   if (isInit) {
     ASSERT(id < NBR_OF_MOTORS);
 
