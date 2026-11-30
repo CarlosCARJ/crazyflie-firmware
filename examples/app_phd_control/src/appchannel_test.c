@@ -42,6 +42,8 @@
 void appMain(void)
 {
     uint8_t packet[APPCHANNEL_MTU];
+    uint16_t lastSequence = 0;
+    bool sequenceInitialized = false;
 
     DEBUG_PRINT("PhD Control application started\n");
 
@@ -67,6 +69,29 @@ void appMain(void)
 
         // Change packet type to response
         packet[0] = PACKET_TEST_RESPONSE;
+
+        // Decode the little-endian sequence number
+        uint16_t sequence =
+            (uint16_t)packet[1] |
+            ((uint16_t)packet[2] << 8);
+
+        // Validate sequence number
+        if (sequenceInitialized)
+        {
+            uint16_t difference =
+                (uint16_t)(sequence - lastSequence);
+
+            // Reject duplicated or outdated packets
+            if (difference == 0 || difference >= 32768U)
+            {
+                continue;
+            }
+        }
+
+        // Store the accepted sequence number
+        lastSequence = sequence;
+        sequenceInitialized = true;
+
 
         // Return the received data to Python
         appchannelSendDataPacket(
